@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>EvoType — Unit Tests</title>
+<style>
+  body { background:#0d1018; color:#c8d0e8; font-family:'Space Mono',monospace; padding:20px; }
+  h1 { color:#ffc400; font-size:18px; letter-spacing:3px; margin-bottom:4px; }
+  .sub { color:#7888aa; font-size:10px; margin-bottom:20px; }
+  #results { display:flex; flex-direction:column; gap:4px; }
+  .pass { color:#00ff88; }
+  .fail { color:#ff4466; }
+  .test { font-size:11px; padding:6px 10px; background:#141820; border-radius:4px; border:1px solid #28304a; display:flex; gap:8px; }
+  .test .name { flex:1; }
+  .test .status { font-weight:700; }
+  .summary { margin-top:16px; font-size:13px; color:#ffc400; font-weight:700; }
+</style>
+</head>
+<body>
+  <h1>EVOTYPE → UNIT TESTS</h1>
+  <div class="sub">Genetic Algorithm function tests</div>
+  <div id="results"></div>
+  <div id="summary" class="summary"></div>
+
+  <script src="game.js"></script>
+  <script>
+'use strict';
+
+const resultsEl = document.getElementById('results');
+const summaryEl = document.getElementById('summary');
+let passed = 0, failed = 0;
+
+function assert(condition, name) {
+  const div = document.createElement('div');
+  div.className = 'test';
+  if (condition) {
+    div.innerHTML = `<span class="name">${name}</span><span class="status pass">✓ PASS</span>`;
+    passed++;
+  } else {
+    div.innerHTML = `<span class="name">${name}</span><span class="status fail">✗ FAIL</span>`;
+    failed++;
+  }
+  resultsEl.appendChild(div);
+}
+
+function assertEq(a, b, name) {
+  const ok = a === b;
+  const div = document.createElement('div');
+  div.className = 'test';
+  if (ok) {
+    div.innerHTML = `<span class="name">${name}</span><span class="status pass">✓ PASS</span>`;
+    passed++;
+  } else {
+    div.innerHTML = `<span class="name">${name} — expected "${b}", got "${a}"</span><span class="status fail">✗ FAIL</span>`;
+    failed++;
+  }
+  resultsEl.appendChild(div);
+}
+
+// ─── Tests ─────────────────────────────────────────────────────────────────
+
+// 1. calcFit
+assertEq(calcFit('HELLO', 'HELLO'), 5, 'calcFit — perfect match');
+assertEq(calcFit('ABCDE', 'HELLO'), 0, 'calcFit — no match');
+assertEq(calcFit('HEXLO', 'HELLO'), 4, 'calcFit — partial match (H, E, L, O)');
+assertEq(calcFit('', ''), 0, 'calcFit — empty strings');
+assertEq(calcFit('A', 'B'), 0, 'calcFit — single char no match');
+assertEq(calcFit('THE QUICK', 'THE QUICK'), 9, 'calcFit — with spaces');
+
+// 2. streakLen
+assertEq(streakLen('HELLO', 'HELLO'), 5, 'streakLen — perfect match');
+assertEq(streakLen('ABCDE', 'HELLO'), 0, 'streakLen — no consecutive match');
+assertEq(streakLen('HEXLO', 'HELLO'), 2, 'streakLen — HE at start');
+assertEq(streakLen('XXHELL', 'HELLO'), 0, 'streakLen — no match at all');
+assertEq(streakLen('', ''), 0, 'streakLen — empty strings');
+
+// 3. adaptiveMutRate
+const r1 = adaptiveMutRate(0, 10);
+assert(r1 > 0.07 && r1 <= 0.08, `adaptiveMutRate — 0% match: ${r1.toFixed(4)}`);
+const r2 = adaptiveMutRate(8, 10);
+assert(r2 < 0.025, `adaptiveMutRate — 80% match: ${r2.toFixed(4)}`);
+const r3 = adaptiveMutRate(10, 10);
+assert(r3 >= 0.01 && r3 < 0.02, `adaptiveMutRate — 100% match: ${r3.toFixed(4)}`);
+
+// 4. crossover
+const pa = { genome: 'ABCDEFGHIJ' };
+const pb = { genome: '0123456789' };
+for (let i = 0; i < 20; i++) {
+  const child = crossover(pa, pb, 10);
+  assertEq(child.length, 10, `crossover — length always 10 (run ${i})`);
+  // Child should be left of A + right of B, split at some point
+  const split = child.split('').findIndex((c, j) => c !== pa.genome[j] && j > 0);
+  if (split > 0) {
+    // Everything before split should be from A, everything from split onward should be from B
+    const leftOk = child.slice(0, split).split('').every((c, j) => c === pa.genome[j]);
+    const rightOk = child.slice(split).split('').every((c, j) => c === pb.genome[split + j]);
+    assert(leftOk && rightOk, `crossover — valid split at ${split}`);
+  }
+}
+
+// 5. mutate
+const genome = 'AAAAAAAAAA';
+S.totalMutations = 0;
+const mutated = mutate(genome, 1.0); // 100% mutation rate = all chars change
+assertEq(mutated.length, 10, 'mutate — length preserved');
+// With 100% rate, every char should change (might rarely match by chance)
+let changed = 0;
+for (let i = 0; i < genome.length; i++) if (mutated[i] !== genome[i]) changed++;
+assert(changed >= 8, `mutate — 100% rate changed ${changed}/10 chars`);
+
+const zeroMut = mutate(genome, 0);
+assertEq(zeroMut, genome, 'mutate — 0% rate changes nothing');
+
+// 6. polishOne
+const target = 'HELLO WORLD';
+const p1 = 'HELLO WORLD';
+S.totalPolishes = 0;
+S.successfulPolishes = 0;
+const polished = polishOne(p1, target);
+assertEq(polished, target, 'polishOne — already perfect genome stays perfect');
+assert(S.successfulPolishes === 0, 'polishOne — no successful polish on already-perfect genome');
+
+// A genome with one wrong char — polish should try to fix it
+const nearly = 'HELLO WORL_'; // last char wrong (_ should be D)
+S.totalPolishes = 0;
+S.successfulPolishes = 0;
+const fixed = polishOne(nearly, target);
+// Since POLISH_TRIES=7 tries at the same position with random chars,
+// there's a chance (~7/39 ≈ 18%) it lands on the correct char
+// But the position is random too, so it might pick a correct position.
+// Just verify the genome length and that totalPolishes incremented.
+assertEq(fixed.length, target.length, 'polishOne — length preserved');
+assert(S.totalPolishes > 0, 'polishOne — totalPolishes incremented');
+
+// 7. freshName
+shuffledNames = [];
+nameIdx = 0;
+const n1 = freshName();
+assert(typeof n1 === 'string' && n1.length > 0, 'freshName — returns a non-empty string');
+const n2 = freshName();
+assert(n1 !== n2, 'freshName — two calls give different names');
+
+// 8. rs (random string)
+const rs1 = rs(10);
+assertEq(rs1.length, 10, 'rs — correct length');
+const rs2 = rs(0);
+assertEq(rs2, '', 'rs — zero length returns empty');
+
+// 9. registerMonkey & registry
+registry = new Map();
+nextMonkeyId = 1;
+const m = { genome: 'HELLO', fitness: 5, name: 'TestMonkey', isElite: false };
+registerMonkey(m, 1, null, null);
+assert(m.id === 1, 'registerMonkey — assigns id=1');
+assert(registry.has(1), 'registerMonkey — adds to registry');
+const reg = registry.get(1);
+assertEq(reg.name, 'TestMonkey', 'registerMonkey — stores name');
+
+// 10. breedNextGen (integration-style)
+S.totalPolishes = 0;
+S.successfulPolishes = 0;
+S.totalMutations = 0;
+S.totalChildren = 0;
+S.bestEverFit = 0;
+S.stagnantGens = 0;
+S.genHistory = new Map();
+S.improvements = 0;
+
+const monkeys = Array.from({ length: 6 }, (_, i) => {
+  const g = i === 0 ? 'HELLO WORLD' : rs(11);
+  return registerMonkey({ genome: g, fitness: 0, name: freshName(), isElite: false }, 1, null, null);
+});
+for (const m of monkeys) m.fitness = calcFit(m.genome, 'HELLO WORLD');
+monkeys.sort((a, b) => b.fitness - a.fitness);
+
+S.bestEverFit = monkeys[0].fitness;
+const nextGen = breedNextGen(monkeys, 'HELLO WORLD', 2);
+assertEq(nextGen.length, 6, 'breedNextGen — same population size');
+assert(nextGen[0].fitness >= monkeys[0].fitness, 'breedNextGen — champion preserved');
+assert(S.genHistory.has(2), 'breedNextGen — records gen history');
+assert(S.genHistory.get(2).top1Id !== undefined, 'breedNextGen — records top1Id');
+
+// ─── Summary ────────────────────────────────────────────────────────────────
+summaryEl.textContent = `✓ ${passed} passed, ✗ ${failed} failed`;
+if (failed > 0) summaryEl.style.color = '#ff4466';
+  </script>
+</body>
+</html>

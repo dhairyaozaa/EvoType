@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#06070a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>EvoType</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ══════════════════════ MENU ══════════════════════ -->
+<div id="s-menu" class="scr">
+  <div id="menu-bg"></div>
+  <div class="menu-inner">
+    <div class="logo-wrap">
+      <div class="logo">EVOTYPE</div>
+      <div class="logo-sub">INFINITE MONKEY THEOREM &middot; GENETIC ALGORITHM</div>
+    </div>
+    <div class="menu-card">
+      <div class="menu-card-title">THE EXPERIMENT</div>
+      <div class="menu-card-desc">
+        A population of uniquely named monkeys types randomly each generation.
+        Only the top 2 breed to create the next batch of children. Watch evolution find your phrase.
+      </div>
+      <div class="menu-features">
+        <div class="menu-feature"><div class="menu-feature-dot"></div><div>Every generation plays out live &mdash; each monkey types character by character</div></div>
+        <div class="menu-feature"><div class="menu-feature-dot"></div><div>Every monkey has its own unique name &mdash; no two share an identity</div></div>
+        <div class="menu-feature"><div class="menu-feature-dot"></div><div>The top 2 monkeys breed each generation; the champion is never lost</div></div>
+        <div class="menu-feature"><div class="menu-feature-dot"></div><div>Monkeys occasionally double-check a keystroke and undo it if it made things worse</div></div>
+        <div class="menu-feature"><div class="menu-feature-dot"></div><div>Adaptive mutation: chaotic early, precise when close to the target</div></div>
+        <div class="menu-feature"><div class="menu-feature-dot"></div><div>Speed controls 1&times;&ndash;20&times;, adjustable mid-generation</div></div>
+        <div class="menu-feature"><div class="menu-feature-dot"></div><div>See the winner's real branching family tree back to generation 1</div></div>
+      </div>
+      <button class="start-btn" onclick="goSetup()">BEGIN EXPERIMENT &rarr;</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ SETUP ══════════════════════ -->
+<div id="s-setup" class="scr">
+  <div class="setup-box">
+    <button class="back-btn" onclick="goMenu()">&larr; BACK</button>
+    <div class="setup-title">CONFIGURE EXPERIMENT</div>
+
+    <div class="field-label">TARGET PHRASE</div>
+    <input id="setup-target" class="text-input" type="text" maxlength="40"
+      value="THE QUICK BROWN FOX" autocomplete="off" spellcheck="false"
+      placeholder="Enter any phrase&hellip;" inputmode="text">
+    <div class="input-hint">Uppercase letters, digits, spaces &amp; punctuation &mdash; max 40 chars</div>
+
+    <div class="field-label">PRESETS</div>
+    <div class="presets">
+      <button class="preset-btn" onclick="$('setup-target').value='HELLO WORLD'">HELLO WORLD</button>
+      <button class="preset-btn" onclick="$('setup-target').value='TO BE OR NOT TO BE'">TO BE OR NOT TO BE</button>
+      <button class="preset-btn" onclick="$('setup-target').value='THE QUICK BROWN FOX'">QUICK BROWN FOX</button>
+      <button class="preset-btn" onclick="$('setup-target').value='IT WAS THE BEST OF TIMES'">IT WAS THE BEST</button>
+      <button class="preset-btn" onclick="$('setup-target').value='IN THE BEGINNING WAS THE WORD'">IN THE BEGINNING</button>
+      <button class="preset-btn" onclick="$('setup-target').value='ALL YOUR BASE ARE BELONG TO US'">ALL YOUR BASE</button>
+    </div>
+
+    <div class="slider-wrap">
+      <div class="field-label-row">
+        <span class="field-label" style="margin-bottom:0">MONKEY POPULATION</span>
+        <span class="field-label-val" id="pop-label">20 monkeys</span>
+      </div>
+      <input id="setup-pop" class="slider" type="range" min="4" max="60" step="1" value="20">
+      <div class="slider-row"><span>4</span><span>30</span><span>60</span></div>
+    </div>
+
+    <div class="field-label">BASE GENERATION SPEED</div>
+    <div class="speed-options">
+      <button class="speed-opt"     data-speed="slow">SLOW<span class="speed-opt-sub">10s / gen</span></button>
+      <button class="speed-opt sel" data-speed="normal">NORMAL<span class="speed-opt-sub">6s / gen</span></button>
+      <button class="speed-opt"     data-speed="fast">FAST<span class="speed-opt-sub">3s / gen</span></button>
+    </div>
+    <div class="input-hint" style="margin-top:-16px">Speed multiplier (1&times;&ndash;20&times;) adjustable in-game</div>
+
+    <button class="launch-btn" onclick="launch()">&#9654;&nbsp; START EVOLUTION</button>
+  </div>
+</div>
+
+<!-- ══════════════════════ GAME ══════════════════════ -->
+<div id="s-game" class="scr" style="flex-direction:column">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="tb-stat">GEN <span class="tb-val" id="tb-gen">0</span></div>
+    <div class="tb-stat">BEST <span class="tb-val" id="tb-best">0/0</span></div>
+    <div class="tb-stat hide-xs">IMP <span class="tb-val" id="tb-impr">0</span></div>
+    <div class="tb-stat hide-xs">TIME <span class="tb-val" id="tb-time">0:00</span></div>
+    <div class="tb-gap"></div>
+    <div class="spd-group">
+      <button class="spd-btn spd-active" data-mul="1"  onclick="setSpeed(1)">1&times;</button>
+      <button class="spd-btn"            data-mul="5"  onclick="setSpeed(5)">5&times;</button>
+      <button class="spd-btn"            data-mul="10" onclick="setSpeed(10)">10&times;</button>
+      <button class="spd-btn"            data-mul="20" onclick="setSpeed(20)">20&times;</button>
+    </div>
+    <button class="quit-btn" onclick="quitGame()">&#10005;</button>
+  </div>
+
+  <!-- Target display -->
+  <div class="target-bar">
+    <div class="target-label">
+      <span>BEST MATCH</span>
+      <span class="target-pct" id="target-pct">0%</span>
+    </div>
+    <div class="target-chars" id="target-chars-row"></div>
+    <div class="progress-track">
+      <div class="progress-fill" id="target-progress-fill" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- Stage banner -->
+  <div class="stage-banner">
+    <div class="stage-left">
+      <span class="stage-pill stage-typing" id="stage-pill">TYPING</span>
+      <span class="stage-pct" id="tb-typing-pct">0%</span>
+      <span class="hyper-badge" id="hyper-badge" style="display:none">🔥 HYPERMUTATION</span>
+    </div>
+    <div class="stage-right" id="stage-right">1&times; &middot; 6.0s/gen</div>
+  </div>
+
+  <!-- Typing progress bar -->
+  <div class="typing-progress-wrap">
+    <div class="typing-progress-track">
+      <div class="typing-progress-fill" id="typing-bar-fill" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- ─── RACE VIEW (top 3 live typing) ─── -->
+  <div class="race-bar desktop-only" id="race-bar">
+    <div class="race-lanes" id="race-lanes"></div>
+  </div>
+
+  <!-- Body: grid + sidebar on desktop, tabbed on mobile -->
+  <div class="game-body">
+
+    <!-- Desktop sidebar -->
+    <div class="game-sidebar desktop-only">
+      <div class="sidebar-sect">
+        <div class="sidebar-label">FITNESS HISTORY</div>
+        <canvas id="mini-spark"></canvas>
+      </div>
+      <div class="sidebar-sect">
+        <div class="sidebar-label">STATS</div>
+        <div class="stat-row"><span class="stat-key">BEST</span><span class="stat-val" id="sb-best">0/0</span></div>
+        <div class="stat-row"><span class="stat-key">AVG</span><span class="stat-val" id="sb-avg">0</span></div>
+        <div class="stat-row"><span class="stat-key">STREAK</span><span class="stat-val" id="sb-streak">0</span></div>
+        <div class="stat-row"><span class="stat-key">MUT RATE</span><span class="stat-val" id="sb-mut">&mdash;</span></div>
+        <div class="stat-row"><span class="stat-key">MUTATIONS</span><span class="stat-val" id="sb-total-mut">0</span></div>
+        <div class="stat-row"><span class="stat-key">CHILDREN</span><span class="stat-val" id="sb-children">0</span></div>
+        <div class="stat-row"><span class="stat-key">SELF-FIXES</span><span class="stat-val" id="sb-polish">&mdash;</span></div>
+        <div class="stat-row"><span class="stat-key">LEADER</span><span class="stat-val" id="sb-leader">&mdash;</span></div>
+      </div>
+      <div class="sidebar-sect">
+        <div class="sidebar-label">POPULATION FITNESS</div>
+        <div class="heatmap" id="heatmap"></div>
+        <div class="hm-note">brightness = fitness</div>
+      </div>
+      <div class="sidebar-log" id="sidebar-log"></div>
+    </div>
+
+    <!-- Game center: monkey grid -->
+    <div class="game-center">
+      <div class="monkey-grid-wrap">
+        <div class="monkey-grid" id="monkey-grid"></div>
+      </div>
+      <!-- Generation overlay -->
+      <div class="gen-overlay" id="gen-overlay">
+        <div class="gen-overlay-eyebrow">GENERATION COMPLETE</div>
+        <div class="gen-overlay-number" id="ov-gen">1</div>
+        <div class="gen-overlay-sub" id="ov-best">0 / 0 chars</div>
+        <div class="gen-overlay-delta" id="ov-delta"></div>
+        <div class="gen-overlay-leader" id="ov-leader"></div>
+      </div>
+    </div>
+
+  </div><!-- /game-body -->
+
+  <!-- Mobile bottom tabs -->
+  <div class="mobile-tabs mobile-only">
+    <button class="mob-tab mob-tab-active" data-tab="grid"  onclick="setMobileTab('grid')">🐒 MONKEYS</button>
+    <button class="mob-tab"                data-tab="stats" onclick="setMobileTab('stats')">📊 STATS</button>
+    <button class="mob-tab"                data-tab="log"   onclick="setMobileTab('log')">📋 LOG</button>
+  </div>
+
+  <!-- Mobile panels (shown below grid on mobile) -->
+  <div class="mobile-panel-wrap mobile-only">
+
+    <div class="mob-panel" data-panel="grid" style="display:flex;flex-direction:column">
+      <!-- grid is in game-center above, this panel is empty placeholder -->
+    </div>
+
+    <div class="mob-panel" data-panel="stats" style="display:none;flex-direction:column;padding:14px;gap:12px">
+      <canvas id="m-mini-spark" style="width:100%;height:52px;display:block"></canvas>
+      <div class="stat-row"><span class="stat-key">BEST</span><span class="stat-val" id="m-sb-best">0/0</span></div>
+      <div class="stat-row"><span class="stat-key">AVG</span><span class="stat-val" id="m-sb-avg">0</span></div>
+      <div class="stat-row"><span class="stat-key">STREAK</span><span class="stat-val" id="m-sb-streak">0</span></div>
+      <div class="stat-row"><span class="stat-key">MUT RATE</span><span class="stat-val" id="m-sb-mut">&mdash;</span></div>
+      <div class="stat-row"><span class="stat-key">MUTATIONS</span><span class="stat-val" id="m-sb-total-mut">0</span></div>
+      <div class="stat-row"><span class="stat-key">CHILDREN</span><span class="stat-val" id="m-sb-children">0</span></div>
+      <div class="stat-row"><span class="stat-key">SELF-FIXES</span><span class="stat-val" id="m-sb-polish">&mdash;</span></div>
+      <div class="stat-row"><span class="stat-key">LEADER</span><span class="stat-val" id="m-sb-leader">&mdash;</span></div>
+      <div>
+        <div class="sidebar-label">POPULATION FITNESS</div>
+        <div class="heatmap" id="m-heatmap"></div>
+      </div>
+    </div>
+
+    <div class="mob-panel" data-panel="log" style="display:none;flex-direction:column">
+      <div class="sidebar-log" id="m-sidebar-log" style="flex:1;min-height:120px;padding:10px 14px"></div>
+    </div>
+
+  </div>
+
+</div><!-- /s-game -->
+
+<!-- ══════════════════════ WIN ══════════════════════ -->
+<div id="s-win" class="scr">
+  <div class="win-box">
+    <div class="win-tag">EVOLUTION COMPLETE</div>
+    <div class="win-title">TARGET REACHED</div>
+    <div class="win-winner" id="win-winner"></div>
+    <div class="win-genome-display" id="win-genome"></div>
+    <div class="win-new-best" id="win-new-best"></div>
+    <div class="win-stats" id="win-stats"></div>
+
+    <button class="ft-toggle-btn" id="ft-toggle-btn" onclick="toggleFamilyTree()">🌳 VIEW FAMILY TREE</button>
+    <div class="family-tree-wrap" id="family-tree-wrap">
+      <div class="ft-intro">The winner's last 10 generations, one row per generation. Each row shows that generation's top 2 monkeys — the exact pair that bred to produce everyone in the row above.</div>
+      <div class="ft-note" id="ft-note"></div>
+      <div class="family-tree" id="family-tree"></div>
+    </div>
+
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px">
+      <button class="play-again-btn" onclick="goSetup()">&#9654; PLAY AGAIN</button>
+      <button class="play-again-btn" style="background:var(--bg2);color:var(--text2);border:1px solid var(--rim2)" onclick="launch()">&#8635; SAME SETTINGS</button>
+    </div>
+  </div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>
